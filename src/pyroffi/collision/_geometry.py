@@ -1088,6 +1088,14 @@ class Heightmap(CollGeom):
         coords_bc = jnp.broadcast_to(
             jnp.stack([r_cont, c_cont], axis=-1), target_batch_shape + (2,)
         )
+        if not batch_axes and target_batch_shape:
+            # One heightmap, many points: a single lookup over the shared grid. The broadcast below
+            # would materialize the grid once per point (N x H x W memory).
+            r_flat, c_flat = coords_bc[..., 0].ravel(), coords_bc[..., 1].ravel()
+            h = jax.scipy.ndimage.map_coordinates(
+                self.height_data, [r_flat, c_flat], order=1, mode="nearest"
+            )
+            return h.reshape(target_batch_shape) * self.height_scale
         hm_data_bc = jnp.broadcast_to(
             self.height_data, target_batch_shape + self.height_data.shape[-2:]
         )
