@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<robot name="yam_bimanual">
+  <disable_collisions link1="left_base" link2="left_link1" reason="Adjacent"/>
+  <disable_collisions link1="left_base" link2="right_base" reason="Never"/>
+  <disable_collisions link1="left_base" link2="right_link1" reason="Never"/>
+  <disable_collisions link1="left_base" link2="right_link2" reason="Never"/>
+  <disable_collisions link1="left_gripper" link2="left_link3" reason="Never"/>
+  <disable_collisions link1="left_gripper" link2="left_link4" reason="Never"/>
+  <disable_collisions link1="left_gripper" link2="left_link5" reason="Adjacent"/>
+  <disable_collisions link1="left_gripper" link2="left_tip_left" reason="Adjacent"/>
+  <disable_collisions link1="left_gripper" link2="left_tip_right" reason="Adjacent"/>
+  <disable_collisions link1="left_link1" link2="left_link2" reason="Adjacent"/>
+  <disable_collisions link1="left_link1" link2="right_base" reason="Never"/>
+  <disable_collisions link1="left_link1" link2="right_link1" reason="Never"/>
+  <disable_collisions link1="left_link1" link2="right_link2" reason="Never"/>
+  <disable_collisions link1="left_link2" link2="left_link3" reason="Adjacent"/>
+  <disable_collisions link1="left_link2" link2="right_base" reason="Never"/>
+  <disable_collisions link1="left_link2" link2="right_link1" reason="Never"/>
+  <disable_collisions link1="left_link3" link2="left_link4" reason="Adjacent"/>
+  <disable_collisions link1="left_link3" link2="left_link5" reason="Never"/>
+  <disable_collisions link1="left_link3" link2="left_tip_left" reason="Never"/>
+  <disable_collisions link1="left_link3" link2="left_tip_right" reason="Never"/>
+  <disable_collisions link1="left_link4" link2="left_link5" reason="Adjacent"/>
+  <disable_collisions link1="left_link4" link2="left_tip_left" reason="Never"/>
+  <disable_collisions link1="left_link4" link2="left_tip_right" reason="Never"/>
+  <disable_collisions link1="left_link5" link2="left_tip_left" reason="Never"/>
+  <disable_collisions link1="left_link5" link2="left_tip_right" reason="Never"/>
+  <disable_collisions link1="left_tip_left" link2="left_tip_right" reason="Default"/>
+  <disable_collisions link1="right_base" link2="right_link1" reason="Adjacent"/>
+  <disable_collisions link1="right_gripper" link2="right_link3" reason="Never"/>
+  <disable_collisions link1="right_gripper" link2="right_link4" reason="Never"/>
+  <disable_collisions link1="right_gripper" link2="right_link5" reason="Adjacent"/>
+  <disable_collisions link1="right_gripper" link2="right_tip_left" reason="Adjacent"/>
+  <disable_collisions link1="right_gripper" link2="right_tip_right" reason="Adjacent"/>
+  <disable_collisions link1="right_link1" link2="right_link2" reason="Adjacent"/>
+  <disable_collisions link1="right_link2" link2="right_link3" reason="Adjacent"/>
+  <disable_collisions link1="right_link3" link2="right_link4" reason="Adjacent"/>
+  <disable_collisions link1="right_link3" link2="right_link5" reason="Never"/>
+  <disable_collisions link1="right_link3" link2="right_tip_left" reason="Never"/>
+  <disable_collisions link1="right_link3" link2="right_tip_right" reason="Never"/>
+  <disable_collisions link1="right_link4" link2="right_link5" reason="Adjacent"/>
+  <disable_collisions link1="right_link4" link2="right_tip_left" reason="Never"/>
+  <disable_collisions link1="right_link4" link2="right_tip_right" reason="Never"/>
+  <disable_collisions link1="right_link5" link2="right_tip_left" reason="Never"/>
+  <disable_collisions link1="right_link5" link2="right_tip_right" reason="Never"/>
+  <disable_collisions link1="right_tip_left" link2="right_tip_right" reason="Default"/>
+</robot>
