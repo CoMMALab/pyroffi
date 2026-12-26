@@ -5,7 +5,10 @@ Sphere/Capsule/Box/HalfSpace primitive path in ``_cuda_collision.py``.
 Ported from the validated prototype in ``scratch/esdf_prototype.py`` (see
 that file's ARCHITECTURE NOTE for the full baseline-vs-faithful-cuRobo-V2
 port plan: block-sparse TSDF + PBA + depth-camera fusion is the confirmed
-endpoint). This module currently covers:
+endpoint). The block-sparse TSDF (Piece 1) and depth-camera fusion
+(Piece 3) live in :mod:`pyroffi.mapping`, which reuses the propagate stage
+here and adds the truncation-aware seed and sign rules a fused TSDF needs.
+This module covers the exact-SDF pipeline:
 
   Query stage      -- esdf_query_jax: pure-JAX trilinear sample, unchanged
                        since the baseline (v1) pass. Differentiable w.r.t.
@@ -152,9 +155,8 @@ def esdf_query_jax(
 # Each stage below is a standalone function, matching the seams cuRobo V2
 # itself treats as swappable (it picks seeding_method / edt_solver via
 # config strings; build_esdf_pipeline below picks edt_solver the same way).
-# Piece 1 (block-sparse TSDF storage, not yet built) will eventually replace
-# seed_sites_from_sdf_jax with a hash-table-backed seed kernel without
-# touching the propagate or distance stages.
+# The fused-TSDF counterparts of the seed and distance stages are in
+# pyroffi.mapping._esdf; they call the propagate stages below unchanged.
 # ============================================================================
 
 
@@ -170,9 +172,9 @@ def seed_sites_from_sdf_jax(
     matching cuRobo's own ``0.9`` default) is applied. V2 additionally seeds
     voxels past the truncation boundary because its TSDF source is
     truncated -- "unknown beyond truncation" needs its own anchor so the
-    interior stays consistently signed. Our SDF source is exact and
-    untruncated (until Piece 1 lands), so that second rule has no analogue
-    here yet.
+    interior stays consistently signed. This function's SDF source is exact
+    and untruncated, so that rule has no analogue here; the TSDF version is
+    ``pyroffi.mapping._esdf.seed_mask``.
 
     Args:
         sdf_grid: float [nx, ny, nz] exact (or otherwise known) signed
@@ -392,8 +394,8 @@ def pba_propagate_jax(
     codebase differentiates through it, and this function's contract is
     that nothing should have to.
 
-    (When Piece 3, depth-camera fusion, is built: do NOT assume the same
-    conclusion applies there without re-checking. Unlike PBA's discrete
+    (Depth-camera fusion, :mod:`pyroffi.mapping`, is likewise not
+    differentiated through, but do NOT assume this reasoning covers it. Unlike PBA's discrete
     propagation, differentiating fused TSDF/mapping output w.r.t. camera
     pose or depth IS mathematically meaningful -- whether it's actually
     needed depends on whether any intended caller wants those gradients,
@@ -416,12 +418,12 @@ def signed_distance_from_sites_jax(
 
     SIMPLIFIED vs. cuRobo V2's ``compute_esdf_from_min_tsdf_kernel``: sign is
     read directly from ``sdf_grid`` at the QUERY voxel -- appropriate while
-    the SDF source is exact and dense (until Piece 1 lands). cuRobo instead
+    the SDF source is exact and dense. cuRobo instead
     re-samples sign at a point offset ``adjacent_skip_steps`` voxels toward
     the site (falling back to the query voxel) specifically to dodge sign
     noise from a truncated, weighted-average TSDF -- a problem that doesn't
-    exist for an exact analytic source, so that machinery isn't reproduced
-    here yet.
+    exist for an exact analytic source. The TSDF version, which does
+    re-sample, is ``pyroffi.mapping._esdf.distance_from_sites``.
 
     Magnitude is geometric distance-in-voxels to the nearest site (from
     ``site_xyz``) times ``voxel_size`` -- identical in spirit to cuRobo's
@@ -472,8 +474,7 @@ def compute_esdf_pipeline_jax(
 
     Most callers should prefer :func:`build_esdf_pipeline`, which selects
     ``propagate_fn`` via the ``edt_solver`` string; this lower-level function
-    exists for swapping other stages too (e.g. a future Piece-1 seed_fn
-    reading from block-sparse TSDF storage instead of a dense sdf_grid).
+    exists for swapping other stages too.
 
     Args:
         sdf_grid: float [nx, ny, nz] analytic/known signed distance source.

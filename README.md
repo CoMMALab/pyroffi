@@ -108,6 +108,36 @@ Leaving `trajopt_cfg` unset picks `DynamicsAwareTrajOptConfig()`. For floating-b
 For contact, call the tiers directly: `flat_contact_trajopt` (contact-aware) or
 `contact_rich_trajopt` (contact forces as decision variables).
 
+### Depth mapping (TSDF → ESDF)
+
+`pyroffi.mapping` fuses depth cameras into a TSDF and turns it into an
+`ESDFWorldGeom` for world collision. It is a JAX port of cuRobo V2's mapper.
+
+```python
+from pyroffi.mapping import TSDFMapper, TSDFConfig, DepthObservation, box_sdf
+
+mapper = TSDFMapper(TSDFConfig(grid_shape=(100, 100, 60), origin=(-0.5, -0.5, 0.0),
+                               voxel_size=0.01, storage="sparse", max_blocks=3000))
+state = mapper.stamp_static(mapper.init(), box_sdf(table_center, table_half_extents))
+state = mapper.integrate(state, DepthObservation(depth, intrinsics, world_T_camera))
+esdf = mapper.compute_esdf(state)                # pyroffi world collision
+points, n = mapper.surface_points(state, 200_000)  # prrax point cloud
+```
+
+| Feature | Notes |
+| --- | --- |
+| Storage | `"dense"` (whole grid) or `"sparse"` (block pool with a free list). Results are identical. |
+| Integration | Multi-camera projective TSDF with per-pixel `valid` masks. Frame decay, plus extra decay inside the camera frustum. |
+| Static obstacles | `stamp_static(sdf_fn)`. Never decays and survives `reset`. |
+| Labels | Per-voxel label weights. `compute_esdf(label_keep=...)` drops chosen classes at runtime with no recompile. |
+| ESDF | Gather or scatter seeding, PBA (exact) or JFA. The ESDF grid may be coarser than the TSDF grid. |
+| Read-outs | Marching-tetrahedra mesh, raycast depth, surface points. |
+
+Behaviour that intentionally differs from cuRobo V2: blocks are found through
+a direct block table instead of a hash table, weights are float32 instead of
+float16, meshing uses marching tetrahedra instead of marching cubes, and
+voxels carry semantic labels.
+
 ## Installation
 ```
 git clone https://github.com/commalab/pyroffi.git

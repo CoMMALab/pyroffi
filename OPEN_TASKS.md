@@ -69,3 +69,8 @@ re-checked against current code.
 - **Native world collision uses finite differences**: `costs/_native.py` world mode takes each
   sphere centre's distance gradient by central differences (self mode is analytic). Fix:
   analytic per-primitive gradients from `collision.cuh`.
+- **`pyroffi.mapping` gaps vs cuRobo V2's mapper**:
+  - Not ported: LiDAR integration, per-block RGB and feature channels, and raycast pose refinement.
+  - The ESDF origin is fixed in `TSDFConfig`. cuRobo can move it per call, for a sliding window.
+  - `raycast_depth` takes about 86 ms for one 640x480 image at 256 steps on the Thor. That is
+    fine for display, but too slow inside a planning loop.
