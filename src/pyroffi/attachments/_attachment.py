@@ -206,6 +206,27 @@ class Attachment:
             active=jnp.asarray(True),
         )
 
+    def bounding_sphere(self) -> tuple[onp.ndarray, float]:
+        """``(centre, radius)`` of one sphere enclosing the whole geometry, in the *parent link*
+        frame (host-side). The conservative stand-in for planners that model a held object by a
+        single run-time sphere (prrax's ``attach_objects``)."""
+        from ..collision._geometry import Box, Capsule, Sphere
+
+        g = self.geom
+        if isinstance(g, Sphere):
+            r = g.radius
+        elif isinstance(g, Capsule):
+            r = g.radius + g.height / 2.0
+        elif isinstance(g, Box):
+            r = jnp.linalg.norm(g.half_lengths, axis=-1)
+        else:
+            raise TypeError(f"no bounding sphere for {type(g).__name__} geometry")
+        p, r = onp.asarray(g.pose.translation()), onp.asarray(r)
+        lo, hi = (p - r[:, None]).min(0), (p + r[:, None]).max(0)
+        c = (lo + hi) / 2.0
+        radius = float((onp.linalg.norm(p - c, axis=-1) + r).max())
+        return onp.asarray(jaxlie.SE3(self.T_parent_body) @ jnp.asarray(c)), radius
+
     def with_pose(self, T_parent_body: Float[Array, "*batch 7"]) -> Attachment:
         """Same body, new grasp transform.  A regrasp *search* is a ``vmap``
         over this — the transform is a leaf, so it costs no recompilation."""
